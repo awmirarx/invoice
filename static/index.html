@@ -42,6 +42,20 @@
           <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3.8 8 4.1v8.2l-8 4.1-8-4.1V7.9l8-4.1Z"/><path d="m4.4 8.1 7.6 4 7.6-4M12 12.1v8"/></svg></span>
           <span class="nav-text">محصولات و خدمات</span><span class="nav-arrow">‹</span>
         </button>
+
+        <button data-page="customers">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20"/>
+              <circle cx="9.5" cy="7" r="3.5"/>
+              <path d="M17 11a3.5 3.5 0 0 0 0-7"/>
+              <path d="M17 14.5a4 4 0 0 1 4 4V20"/>
+            </svg>
+          </span>
+          <span class="nav-text">مشتریان</span>
+          <span class="nav-arrow">‹</span>
+        </button>
+
         <button data-page="settings">
           <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4Z"/><path d="m19.1 13.8 1 .8-1.4 2.4-1.2-.5a7.6 7.6 0 0 1-1.7 1l-.2 1.3h-2.8l-.3-1.3a7.6 7.6 0 0 1-1.7-1l-1.2.5-1.4-2.4 1-.8a7.4 7.4 0 0 1 0-2l-1-.8 1.4-2.4 1.2.5a7.6 7.6 0 0 1 1.7-1l.3-1.3h2.8l.2 1.3a7.6 7.6 0 0 1 1.7 1l1.2-.5 1.4 2.4-1 .8a7.4 7.4 0 0 1 0 2Z"/></svg></span>
           <span class="nav-text">تنظیمات</span><span class="nav-arrow">‹</span>
@@ -114,6 +128,12 @@
               <div class="invoice-parties">
                 <div class="buyer-form">
                   <div class="form-section-title"><span class="mini-step">۱</span><strong>اطلاعات خریدار</strong></div>
+                  <div class="buyer-field">
+                    <label for="customer-select">انتخاب از مشتریان ثبت‌شده</label>
+                    <select id="customer-select">
+                      <option value="">انتخاب مشتری...</option>
+                    </select>
+                  </div>
                   <div class="buyer-field"><label for="customer">نام خریدار <em>*</em></label><input id="customer" placeholder="نام شخص یا مجموعه" autocomplete="name"></div>
                   <div class="buyer-field"><label for="customer-phone">شماره تماس خریدار</label><input id="customer-phone" placeholder="شماره موبایل یا تلفن" inputmode="tel" autocomplete="tel"></div>
                 </div>
@@ -149,6 +169,64 @@
       <section id="products-page" class="page" hidden>
         <div class="page-heading"><div class="page-heading-copy"><span class="section-overline">CATALOG / ITEMS</span><h2>مدیریت محصولات و خدمات</h2><p>فهرست اقلام قابل فروش را تعریف کنید تا سریع‌تر به فاکتور اضافه شوند.</p></div><div class="heading-status"><span class="badge">کتابخانه اقلام</span></div></div>
         <div class="panel"><div class="panel-title"><div class="panel-title-icon"><svg viewBox="0 0 24 24"><path d="m12 3.8 8 4.1v8.2l-8 4.1-8-4.1V7.9l8-4.1Z"/><path d="m4.4 8.1 7.6 4 7.6-4M12 12.1v8"/></svg></div><div class="panel-title-copy"><h2>فهرست محصولات</h2><p>قیمت پیش‌فرض هنگام انتخاب محصول در فاکتور نمایش داده می‌شود.</p></div></div><form id="product-form" class="product-form"><label>نام محصول<input name="name" required maxlength="180" placeholder="مثلاً خدمات طراحی"></label><label>قیمت پیش‌فرض (تومان)<input name="price" type="number" min="0" step="1" required placeholder="۰"></label><button class="primary"><span>＋</span> افزودن محصول</button></form><div class="panel-tools"><span class="result-count" id="product-count"></span><label class="search-field"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m16 16 4.2 4.2"/></svg><input id="product-search" class="search-input" type="search" placeholder="جستجوی نام محصول..." aria-label="جستجو در محصولات"></label></div><div id="product-list"></div></div>
+      </section>
+
+      <section id="customers-page" class="page" hidden>
+        <div class="page-heading">
+          <div class="page-heading-copy">
+            <span class="section-overline">CUSTOMERS / CRM</span>
+            <h2>مدیریت مشتریان</h2>
+            <p>اطلاعات مشتریان و سوابق خرید آن‌ها را مدیریت کنید.</p>
+          </div>
+          <div class="heading-status">
+            <span class="badge">دفتر مشتریان</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <div class="panel-title-icon">♙</div>
+            <div class="panel-title-copy">
+              <h2>فهرست مشتریان</h2>
+              <p>مشتریان خود را ثبت کنید و اطلاعات آن‌ها را به‌روز نگه دارید.</p>
+            </div>
+          </div>
+
+          <form id="customer-form" class="product-form">
+            <label>نام مشتری
+              <input name="name" required maxlength="180" placeholder="نام شخص یا شرکت">
+            </label>
+            <label>شماره تماس
+              <input name="phone" maxlength="60" placeholder="شماره موبایل یا تلفن">
+            </label>
+            <label>ایمیل
+              <input name="email" type="email" maxlength="150" placeholder="ایمیل مشتری">
+            </label>
+            <label>آدرس
+              <input name="address" maxlength="500" placeholder="آدرس مشتری">
+            </label>
+            <label>توضیحات
+              <input name="notes" maxlength="1000" placeholder="توضیحات اختیاری">
+            </label>
+            <button class="primary" type="submit">
+              <span>＋</span> ثبت مشتری
+            </button>
+          </form>
+
+          <div class="panel-tools">
+            <span class="result-count" id="customer-count">۰ مشتری</span>
+            <label class="search-field">
+              <input
+                id="customer-search"
+                class="search-input"
+                type="search"
+                placeholder="جستجو بر اساس نام یا شماره تماس..."
+                aria-label="جستجوی مشتریان">
+            </label>
+          </div>
+
+          <div id="customer-list"></div>
+        </div>
       </section>
 
       <section id="settings-page" class="page" hidden>

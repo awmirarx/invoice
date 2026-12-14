@@ -55,6 +55,19 @@ class SQLiteStorage(BaseStorage):
                                 0
                             ),
                                 active INTEGER NOT NULL DEFAULT 1);
+                            
+                            CREATE TABLE IF NOT EXISTS customers (
+                                id INTEGER PRIMARY KEY,
+                                name TEXT NOT NULL,
+                                phone TEXT NOT NULL DEFAULT '',
+                                email TEXT NOT NULL DEFAULT '',
+                                address TEXT NOT NULL DEFAULT '',
+                                notes TEXT NOT NULL DEFAULT '',
+                                active INTEGER NOT NULL DEFAULT 1,
+                                created_at TEXT NOT NULL,
+                                updated_at TEXT NOT NULL
+                            );
+
                             CREATE TABLE IF NOT EXISTS invoices
                             (
                                 id
@@ -138,6 +151,73 @@ class SQLiteStorage(BaseStorage):
                             ), product_name TEXT NOT NULL,
                                 quantity INTEGER NOT NULL, unit_price INTEGER NOT NULL, line_total INTEGER NOT NULL);
                             """)
+                        # Add customer_id to invoices if it does not exist
+            columns = [row["name"] for row in c.execute(
+                "PRAGMA table_info(invoices)"
+            ).fetchall()]
+
+            if "customer_id" not in columns:
+                c.execute("""
+                    ALTER TABLE invoices
+                    ADD COLUMN customer_id INTEGER
+                    REFERENCES customers(id)
+                """)
+
+                        # Migrate existing invoice customers
+            c.execute("""
+                INSERT INTO customers (
+                    name, phone, created_at, updated_at
+                )
+                SELECT
+                    i.customer,
+                    COALESCE(i.customer_phone, ''),
+                    CURRENT_TIMESTAMP,
+                    CURRENT_TIMESTAMP
+                FROM invoices i
+                WHERE TRIM(i.customer) <> ''
+                AND NOT EXISTS (
+                    SELECT 1
+                    FROM customers cu
+                    WHERE cu.name = i.customer
+                    AND cu.phone = COALESCE(i.customer_phone, '')
+                )
+            """)
+
+            # Link old invoices to their customers
+            c.execute("""
+                UPDATE invoices
+                SET customer_id = (
+                    SELECT cu.id
+                    FROM customers cu
+                    WHERE cu.name = invoices.customer
+                    AND cu.phone = COALESCE(invoices.customer_phone, '')
+                    ORDER BY cu.id
+                    LIMIT 1
+                )
+                WHERE customer_id IS NULL
+                AND EXISTS (
+                    SELECT 1
+                    FROM customers cu
+                    WHERE cu.name = invoices.customer
+                    AND cu.phone = COALESCE(invoices.customer_phone, '')
+                )
+            """)
+                        # Create indexes for faster customer lookup
+            c.execute("""
+                CREATE INDEX IF NOT EXISTS idx_customers_name
+                ON customers(name)
+            """)
+
+            c.execute("""
+                CREATE INDEX IF NOT EXISTS idx_customers_phone
+                ON customers(phone)
+            """)
+
+            c.execute("""
+                CREATE INDEX IF NOT EXISTS idx_invoices_customer_id
+                ON invoices(customer_id)
+            """)
+
             for k, v in {"vat_rate": "10.00", "seller": "نام فروشگاه", "seller_phone": ""}.items():
                 c.execute("INSERT OR IGNORE INTO settings VALUES (?,?)", (k, v))
 
@@ -199,11 +279,12 @@ class SQLiteStorage(BaseStorage):
 
             cur = c.execute("""INSERT INTO invoices
                                (number, issue_date, customer, customer_phone, note, seller, seller_phone, vat_rate,
-                                subtotal, vat_amount, total, created_at)
-                               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                                subtotal, vat_amount, total, created_at, customer_id)
+                               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                             (number, header["issue_date"], header["customer"], header["customer_phone"],
                              header["note"], header["seller"], header["seller_phone"], header["vat_rate"],
-                             header["subtotal"], header["vat_amount"], header["total"], now))
+                             header["subtotal"], header["vat_amount"], header["total"], now,
+                             header.get("customer_id")))
             iid = cur.lastrowid
 
             for line in lines:
@@ -214,3 +295,81 @@ class SQLiteStorage(BaseStorage):
                            line["line_total"]))
                 c.execute("UPDATE products SET price=? WHERE id=?", (line["unit_price"], line["product_id"]))
             return iid
+
+    
+    def list_customers(self, query="", limit=500, offset=0):
+        with self._connect() as c:
+            q = f"%{query.strip()}%"
+            return [dict(row) for row in c.execute("""
+                SELECT c.*,
+                       COUNT(i.id) AS invoice_count,
+                       COALESCE(SUM(i.total), 0) AS total_purchases
+                FROM customers c
+                LEFT JOIN invoices i ON i.customer_id = c.id
+                WHERE c.active = 1
+                  AND (c.name LIKE ? OR c.phone LIKE ?)
+                GROUP BY c.id
+                ORDER BY c.id DESC
+                LIMIT ? OFFSET ?
+            """, (q, q, limit, offset)).fetchall()]
+
+    def get_customer(self, customer_id):
+        with self._connect() as c:
+            row = c.execute("""
+                SELECT * FROM customers WHERE id = ?
+            """, (customer_id,)).fetchone()
+
+            if not row:
+                return None
+
+            customer = dict(row)
+            customer["invoices"] = [
+                dict(invoice) for invoice in c.execute("""
+                    SELECT id, number, issue_date, total
+                    FROM invoices
+                    WHERE customer_id = ?
+                    ORDER BY id DESC
+                    LIMIT 100
+                """, (customer_id,)).fetchall()
+            ]
+            return customer
+
+    def create_customer(self, data):
+        now = datetime.now().isoformat(timespec="seconds")
+        with self._connect() as c:
+            cur = c.execute("""
+                INSERT INTO customers
+                (name, phone, email, address, notes, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            """, (
+                data["name"], data.get("phone", ""),
+                data.get("email", ""), data.get("address", ""),
+                data.get("notes", ""), now, now
+            ))
+            return cur.lastrowid
+
+    def update_customer(self, customer_id, data):
+        now = datetime.now().isoformat(timespec="seconds")
+        with self._connect() as c:
+            cur = c.execute("""
+                UPDATE customers SET
+                    name = ?, phone = ?, email = ?,
+                    address = ?, notes = ?, updated_at = ?
+                WHERE id = ? AND active = 1
+            """, (
+                data["name"], data.get("phone", ""),
+                data.get("email", ""), data.get("address", ""),
+                data.get("notes", ""), now, customer_id
+            ))
+            return cur.rowcount > 0
+
+    def deactivate_customer(self, customer_id):
+        with self._connect() as c:
+            cur = c.execute("""
+                UPDATE customers SET active = 0,
+                updated_at = ? WHERE id = ? AND active = 1
+            """, (
+                datetime.now().isoformat(timespec="seconds"),
+                customer_id
+            ))
+            return cur.rowcount > 0

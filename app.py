@@ -57,11 +57,41 @@ def main():
         if not inv: raise LookupError("فاکتور پیدا نشد.")
         return inv
 
+
+    def route_list_customers(data, s):
+        query = data.get("q", "")
+        return s.list_customers(query)
+
+    def route_create_customer(data, s):
+        cid = s.create_customer(data)
+        return {"id": cid, "ok": True}
+
+    def route_get_customer(data, s, cid):
+        customer = s.get_customer(cid)
+        if not customer:
+            raise LookupError("مشتری پیدا نشد.")
+        return customer
+
+    def route_update_customer(data, s, cid):
+        if not s.update_customer(cid, data):
+            raise LookupError("مشتری پیدا نشد.")
+        return {"id": cid, "ok": True}
+
+    def route_delete_customer(data, s, cid):
+        if not s.deactivate_customer(cid):
+            raise LookupError("مشتری پیدا نشد.")
+        return {"ok": True}
+
     # 3. اضافه کردن مسیرها (اصل OCP)
     router.add_route("GET", "/api/bootstrap", route_bootstrap)
     router.add_route("POST", "/api/settings", route_update_settings)
     router.add_route("POST", "/api/invoices", route_create_invoice)
     router.add_route("POST", "/api/products", route_create_product)
+    router.add_route("GET", "/api/customers", route_list_customers)
+    router.add_route("POST", "/api/customers", route_create_customer)
+    router.add_route("GET", "/api/customers/{id}", route_get_customer)
+    router.add_route("PUT", "/api/customers/{id}", route_update_customer)
+    router.add_route("DELETE", "/api/customers/{id}", route_delete_customer)
 
     # مسیرهای پارامتردار
     router.add_route("PUT", "/api/products/{id}", route_update_product)

@@ -34,3 +34,17 @@ class BaseStorage:
 
     def save_invoice(self, header, lines):
         raise NotImplementedError("باید در کلاس فرزند پیاده‌سازی شود")
+    def list_customers(self, query="", limit=500, offset=0):
+        raise NotImplementedError
+
+    def get_customer(self, customer_id):
+        raise NotImplementedError
+
+    def create_customer(self, data):
+        raise NotImplementedError
+
+    def update_customer(self, customer_id, data):
+        raise NotImplementedError
+
+    def deactivate_customer(self, customer_id):
+        raise NotImplementedError

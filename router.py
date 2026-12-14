@@ -22,5 +22,18 @@ class Router:
         if path.startswith("/api/invoices/") and method == "GET":
             iid = int(path.split("/")[-1])
             return self.routes[(method, "/api/invoices/{id}")](data, service, iid)
+        
+        # Customer detail, update and deactivate
+        if path.startswith("/api/customers/"):
+            cid = int(path.split("/")[-1])
+
+            if method == "GET":
+                return self.routes[(method, "/api/customers/{id}")](data, service, cid)
+
+            if method == "PUT":
+                return self.routes[(method, "/api/customers/{id}")](data, service, cid)
+
+            if method == "DELETE":
+                return self.routes[(method, "/api/customers/{id}")](data, service, cid)
 
         raise LookupError("مسیر پیدا نشد.")

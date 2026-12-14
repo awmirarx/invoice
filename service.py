@@ -19,6 +19,12 @@ class InvoiceService:
         issue_date = valid_date(clean_text(data.get("issue_date"), "تاریخ صدور", True, 10))
         customer = clean_text(data.get("customer"), "نام خریدار", True)
         phone = clean_text(data.get("customer_phone", ""), "شماره تماس خریدار", limit=60)
+        customer_id = data.get("customer_id")
+        if customer_id not in (None, ""):
+            customer_id = integer(customer_id, "شناسه مشتری", 1, 2 ** 31 - 1)
+            saved_customer = self.db.get_customer(customer_id)
+            if not saved_customer or not saved_customer.get("active"):
+                raise ValueError("مشتری انتخاب‌شده معتبر یا فعال نیست.")
         note = clean_text(data.get("note", ""), "توضیحات", limit=1000)
 
         cfg = self.db.get_settings()
@@ -52,6 +58,7 @@ class InvoiceService:
 
         header = {
             "issue_date": issue_date, "customer": customer, "customer_phone": phone,
+            "customer_id": customer_id,
             "note": note, "seller": cfg["seller"], "seller_phone": cfg["seller_phone"],
             "vat_rate": cfg["vat_rate"], "subtotal": subtotal, "vat_amount": tax,
             "total": subtotal + tax
@@ -74,3 +81,43 @@ class InvoiceService:
         if "seller_phone" in data: new["seller_phone"] = clean_text(data["seller_phone"], "شماره تماس", limit=60)
         self.db.update_settings(new)
         return new
+    
+    def list_customers(self, query=""):
+        query = clean_text(query, "عبارت جست‌وجو", limit=100)
+        return self.db.list_customers(query)
+
+    def get_customer(self, customer_id):
+        return self.db.get_customer(customer_id)
+
+    def create_customer(self, data):
+        name = clean_text(data.get("name", ""), "نام مشتری", True)
+        phone = clean_text(data.get("phone", ""), "شماره تماس", limit=60)
+        email = clean_text(data.get("email", ""), "ایمیل", limit=150)
+        address = clean_text(data.get("address", ""), "آدرس", limit=500)
+        notes = clean_text(data.get("notes", ""), "توضیحات", limit=1000)
+
+        return self.db.create_customer({
+            "name": name,
+            "phone": phone,
+            "email": email,
+            "address": address,
+            "notes": notes,
+        })
+
+    def update_customer(self, customer_id, data):
+        name = clean_text(data.get("name", ""), "نام مشتری", True)
+        phone = clean_text(data.get("phone", ""), "شماره تماس", limit=60)
+        email = clean_text(data.get("email", ""), "ایمیل", limit=150)
+        address = clean_text(data.get("address", ""), "آدرس", limit=500)
+        notes = clean_text(data.get("notes", ""), "توضیحات", limit=1000)
+
+        return self.db.update_customer(customer_id, {
+            "name": name,
+            "phone": phone,
+            "email": email,
+            "address": address,
+            "notes": notes,
+        })
+
+    def deactivate_customer(self, customer_id):
+        return self.db.deactivate_customer(customer_id)
