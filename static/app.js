@@ -98,10 +98,13 @@ function renderLines(){
 }
 function totals(){let list=state.saved?state.saved.lines:state.lines;let subtotal=list.reduce((n,l)=>n+(Number(l.quantity)||0)*(Number(l.unit_price)||0),0);let rate=Number((state.saved||state.settings).vat_rate||0);let tax=Math.round(subtotal*rate/100);$('#subtotal').textContent=fmt(subtotal)+' تومان';$('#tax').textContent=fmt(tax)+' تومان';$('#total').textContent=fmt(subtotal+tax)+' تومان'}
 function reset(){state.saved=null;state.lines=[];$('#customer').value='';$('#customer-select').value = '';$('#customer-phone').value='';$('#invoice-note').value='';$('#issue-date').value=new Date().toLocaleDateString('en-CA');$('#number-preview').textContent='پس از ثبت';document.querySelectorAll('#invoice-paper input,#invoice-paper textarea').forEach(x=>{x.readOnly=false;x.classList.remove('readonly')});document.querySelectorAll('.edit-only').forEach(x=>x.style.display='');document.querySelector('.saved-only').hidden=true;$('#add-line').disabled=false;renderSeller();addLine();page('invoice')}
-function showInvoice(inv){state.saved=inv;$('#customer').value=inv.customer;$('#customer-phone').value=inv.customer_phone;$('#customer-select').value = inv.customer_id ? String(inv.customer_id) : '';$('#invoice-note').value=inv.note;$('#issue-date').value=inv.issue_date;$('#number-preview').textContent=inv.number;document.querySelectorAll('#invoice-paper input,#invoice-paper textarea').forEach(x=>{x.readOnly=true;x.classList.add('readonly')});document.querySelectorAll('.edit-only').forEach(x=>x.style.display='none');document.querySelector('.saved-only').hidden=false;renderSeller();renderLines();page('invoice')}
+function showInvoice(inv){const fromCustomerHistory = true; state.saved=inv;$('#back-customer-history').hidden = !state.customerHistory;$('#customer').value=inv.customer;$('#customer-phone').value=inv.customer_phone;$('#customer-select').value = inv.customer_id ? String(inv.customer_id) : '';$('#invoice-note').value=inv.note;$('#issue-date').value=inv.issue_date;$('#number-preview').textContent=inv.number;document.querySelectorAll('#invoice-paper input,#invoice-paper textarea').forEach(x=>{x.readOnly=true;x.classList.add('readonly')});document.querySelectorAll('.edit-only').forEach(x=>x.style.display='none');document.querySelector('.saved-only').hidden=false;renderSeller();renderLines();page('invoice')}
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>page(b.dataset.page));
-$('#header-new-invoice').onclick=reset;
-$('#product-search').addEventListener('input',renderProducts);
+$('#header-new-invoice').onclick = () => {
+  state.customerHistory = false;
+  $('#back-customer-history').hidden = true;
+  reset();
+};$('#product-search').addEventListener('input',renderProducts);
 $('#customer-search').addEventListener('input', renderCustomers);
 $('#history-search').addEventListener('input',renderHistory);
 $('#line-rows').addEventListener('input',e=>{let tr=e.target.closest('tr');if(!tr)return;let line=state.lines[Number(tr.dataset.index)];if(e.target.classList.contains('qty'))line.quantity=e.target.value;if(e.target.classList.contains('price'))line.unit_price=e.target.value;tr.querySelector('.line-total').textContent=fmt(Number(line.quantity)*Number(line.unit_price))+' تومان';totals()});
@@ -178,15 +181,34 @@ $('#customer-list').onclick = async e => {
       const data = await api('/customers/' + id);
       const invoices = data.invoices || [];
 
-      if(!invoices.length) {
-        notify('برای این مشتری هنوز فاکتوری ثبت نشده است.');
-        return;
-      }
+      const modal = $('#customer-history-modal');
+      const content = $('#customer-history-content');
 
-      alert(invoices.map(inv =>
-        inv.number + ' | ' + inv.issue_date + ' | ' +
-        fmt(inv.total) + ' تومان'
-      ).join('\n'));
+      content.innerHTML = `
+        <p class="customer-history-name">
+          ${esc(customer.name)}
+        </p>
+
+        ${
+          invoices.length
+            ? invoices.map(inv => `
+              <button
+                type="button"
+                class="customer-invoice-row"
+                data-customer-invoice="${inv.id}"
+              >
+                <span>
+                  <strong>${esc(inv.number)}</strong>
+                  <small>${esc(inv.issue_date)}</small>
+                </span>
+                <strong>${fmt(inv.total)} تومان</strong>
+              </button>
+            `).join('')
+            : '<p>برای این مشتری هنوز فاکتوری ثبت نشده است.</p>'
+        }
+      `;
+
+      modal.hidden = false;
     } catch(err) {
       notify(err.message, true);
     }
@@ -239,3 +261,33 @@ $('#history-list').onclick=async e=>{let b=e.target.closest('button[data-open]')
 $('#today').textContent=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{dateStyle:'long'}).format(new Date());
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&!state.saved&&!$('#invoice-page').hidden){e.preventDefault();$('#save-invoice').click()}});
 refresh().then(reset).catch(e=>notify(e.message,true));
+$('#customer-history-content').onclick = async e => {
+  const button = e.target.closest('button[data-customer-invoice]');
+  if(!button) return;
+
+  try {
+    const invoice = await api('/invoices/' + button.dataset.customerInvoice);
+
+    state.customerHistory = true;
+
+    $('#customer-history-modal').hidden = true;
+
+    showInvoice(invoice);
+  } catch(err) {
+    notify(err.message, true);
+  }
+};
+
+$('#close-customer-history').onclick = () => {
+  $('#customer-history-modal').hidden = true;
+};
+
+$('#back-customer-history').onclick = () => {
+  page('customers');
+  $('#customer-history-modal').hidden = false;
+};
+$('#customer-history-modal').onclick = e => {
+  if(e.target.id === 'customer-history-modal') {
+    e.currentTarget.hidden = true;
+  }
+};

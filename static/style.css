@@ -711,3 +711,99 @@ textarea.readonly { resize: none; }
     }
 }
 
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 9999;
+}
+
+.modal-overlay[hidden] {
+  display: none;
+}
+
+.modal-box {
+  background: #fff;
+  width: 100%;
+  max-width: 650px;
+  max-height: 85vh;
+  overflow-y: auto;
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.2);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #e5e7eb;
+  padding-bottom: 15px;
+  margin-bottom: 20px;
+}
+
+.modal-header h3 {
+  margin: 0;
+  color: #1e3a8a;
+  font-size: 18px;
+}
+
+#close-customer-history {
+  border: none;
+  background: #eff6ff;
+  color: #1e40af;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .modal-box {
+    padding: 16px;
+  }
+}
+.customer-history-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: #334155;
+  margin-bottom: 18px;
+}
+
+.customer-invoice-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  margin-bottom: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+  cursor: pointer;
+  text-align: right;
+  font-family: inherit;
+  transition: 0.2s;
+}
+
+.customer-invoice-row:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+}
+
+.customer-invoice-row span {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.customer-invoice-row small {
+  color: #64748b;
+  font-size: 12px;
+}

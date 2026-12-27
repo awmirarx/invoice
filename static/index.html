@@ -148,7 +148,7 @@
               </div>
             </div>
             <div class="actions edit-only"><button class="primary" id="save-invoice"><span>✓</span> ثبت نهایی فاکتور</button><button class="secondary" id="reset-invoice">شروع مجدد</button><span id="save-hint">پس از ثبت، امکان دریافت PDF فراهم می‌شود.</span></div>
-            <div class="actions saved-only" hidden><button class="primary" id="print-invoice"><span>↓</span> خروجی PDF / چاپ</button><button class="secondary" id="new-invoice">صدور فاکتور جدید</button></div>
+            <div class="actions saved-only" hidden><button class="primary" id="print-invoice"><span>↓</span> خروجی PDF / چاپ</button>  <button class="secondary" id="back-customer-history" hidden>↩ بازگشت به سوابق مشتری</button><button class="secondary" id="new-invoice">صدور فاکتور جدید</button></div>
           </div>
 
           <aside class="invoice-aside">
@@ -236,6 +236,15 @@
 
       <footer class="app-footer"><span>فاکتورنو <b>·</b> پنل مدیریت فروش</span><span>سادگی در مدیریت، دقت در حساب‌وکتاب <span class="footer-sparkle">✦</span></span></footer>
     </main>
+  </div>
+  <div id="customer-history-modal" class="modal-overlay" hidden>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>سوابق فاکتورهای مشتری</h3>
+        <button type="button" id="close-customer-history">×</button>
+      </div>
+      <div id="customer-history-content"></div>
+    </div>
   </div>
   <script src="/app.js"></script>
 </body>

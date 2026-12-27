@@ -105,8 +105,7 @@ def main():
 
     # 5. اجرا
     print(f"Invoice demo: http://127.0.0.1:{args.port}", flush=True)
-    ThreadingHTTPServer(("127.0.0.1", args.port), AppHandler).serve_forever()
-
+    ThreadingHTTPServer(("0.0.0.0", args.port), AppHandler).serve_forever()
 
 if __name__ == "__main__":
     main()
